@@ -180,58 +180,52 @@ internal unsafe readonly struct InstructionLifter
 					basicBlock.Add(operands.Length == 0 ? ReturnInstruction.Void : ReturnInstruction.Value);
 				}
 				break;
-			case LLVMOpcode.LLVMBr:
+			case LLVMOpcode.LLVMUncondBr:
 				{
-					if (operands.Length == 1)
-					{
-						LLVMBasicBlockRef targetBlockRef = operands[0].AsBasicBlock();
+					Debug.Assert(operands.Length == 1);
+					Debug.Assert(operands[0].IsBasicBlock);
+					LLVMBasicBlockRef targetBlockRef = operands[0].AsBasicBlock();
+					Branch(basicBlock, targetBlockRef);
+				}
+				break;
+			case LLVMOpcode.LLVMCondBr:
+				{
+					Debug.Assert(operands.Length == 3);
+					Debug.Assert(operands[0].IsInstruction() || operands[0].IsConstant);
+					Debug.Assert(operands[0] == instruction.Condition);
+					Debug.Assert(operands[1].IsBasicBlock);
+					Debug.Assert(operands[2].IsBasicBlock);
 
-						Branch(basicBlock, targetBlockRef);
-					}
-					else if (operands.Length == 3)
-					{
-						Debug.Assert(operands[0].IsInstruction() || operands[0].IsConstant);
-						Debug.Assert(operands[0] == instruction.Condition);
-						Debug.Assert(operands[1].IsBasicBlock);
-						Debug.Assert(operands[2].IsBasicBlock);
+					LLVMValueRef condition = operands[0];
 
-						LLVMValueRef condition = operands[0];
+					LLVMBasicBlockRef trueBlock = operands[1].AsBasicBlock();
+					LLVMBasicBlockRef falseBlock = operands[2].AsBasicBlock();
 
-						// I have no idea why, but the second and third operands seem to be swapped.
-						LLVMBasicBlockRef trueBlock = operands[2].AsBasicBlock();
-						LLVMBasicBlockRef falseBlock = operands[1].AsBasicBlock();
+					LoadValue(basicBlock, condition);
 
-						LoadValue(basicBlock, condition);
-
-						ConditionalBranch(basicBlock, trueBlock, falseBlock);
-					}
-					else
-					{
-						throw new NotSupportedException($"Unsupported branch instruction with {operands.Length} operands");
-					}
+					ConditionalBranch(basicBlock, trueBlock, falseBlock);
 				}
 				break;
 			case LLVMOpcode.LLVMSwitch:
 				{
 					Debug.Assert(operands.Length >= 2);
-					Debug.Assert(operands.Length % 2 == 0);
 
 					LLVMValueRef indexOperand = operands[0];
 					LLVMBasicBlockRef defaultBlockRef = operands[1].AsBasicBlock();
-					ReadOnlySpan<(LLVMValueRef Case, LLVMValueRef Target)> cases = MemoryMarshal.Cast<LLVMValueRef, (LLVMValueRef Case, LLVMValueRef Target)>(operands.AsSpan(2));
+					ReadOnlySpan<LLVMValueRef> cases = operands.AsSpan(2);
 
 					LoadValue(basicBlock, indexOperand);
 
 					(long value, BasicBlock target)[] caseTargets = new (long, BasicBlock)[cases.Length];
 					for (int i = 0; i < cases.Length; i++)
 					{
-						LLVMValueRef caseValue = cases[i].Case;
+						LLVMValueRef caseValue = LLVM.GetSwitchCaseValue(instruction, (uint)i + 1u); // 0 is the default basic block, so we start at 1
 						if (caseValue.IsAConstantInt == default)
 						{
 							throw new NotSupportedException();
 						}
 						caseValue.TypeOf.ThrowIfNotCoreLibInteger();
-						LLVMBasicBlockRef targetBlockRef = cases[i].Target.AsBasicBlock();
+						LLVMBasicBlockRef targetBlockRef = cases[i].AsBasicBlock();
 						BasicBlock targetBlock;
 						if (targetBlockRef.StartsWithPhi())
 						{

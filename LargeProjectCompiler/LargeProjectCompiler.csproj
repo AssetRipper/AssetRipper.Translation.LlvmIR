@@ -6,9 +6,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="AssetRipper.Bindings.LLVM" Version="1.0.1" />
+		<PackageReference Include="AssetRipper.Bindings.LLVM" Version="1.1.0" />
 		<PackageReference Include="Ookii.CommandLine" Version="5.0.0" />
-		<PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.5" />
+		<PackageReference Include="TerraFX.Interop.Windows" Version="10.0.28000" />
 	</ItemGroup>
 
 </Project>

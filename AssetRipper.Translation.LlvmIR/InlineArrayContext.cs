@@ -222,7 +222,7 @@ internal sealed class InlineArrayContext : IHasName
 			MemberReference iEnumerableGenericInstance_GetEnumerator = new(iEnumerableGenericInstance, nameof(IEnumerable<>.GetEnumerator), MethodSignature.CreateInstance(iEnumeratorGenericInstance));
 
 			arrayType.Interfaces.Add(new InterfaceImplementation(iEnumerable));
-			MethodDefinition method = new("System.Collections.IEnumerable.GetEnumerator", MethodAttributes.Private | MethodAttributes.HideBySig | MethodAttributes.Virtual, MethodSignature.CreateInstance(iEnumerator));
+			MethodDefinition method = new("System.Collections.IEnumerable.GetEnumerator", MethodAttributes.Private | MethodAttributes.HideBySig | MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.NewSlot, MethodSignature.CreateInstance(iEnumerator));
 			method.CilMethodBody = new();
 			CilInstructionCollection instructions = method.CilMethodBody.Instructions;
 			instructions.Add(CilOpCodes.Ldarg_0);

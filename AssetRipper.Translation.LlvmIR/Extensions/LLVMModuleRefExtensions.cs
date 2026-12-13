@@ -100,13 +100,6 @@ internal static class LLVMModuleRefExtensions
 		foreach (LLVMValueRef function in module.GetFunctions())
 		{
 			metadataToVisit.Enqueue(LLVM.GetSubprogram(function));
-			foreach (LLVMValueRef instruction in function.GetInstructions())
-			{
-				foreach (LLVMMetadataRef instructionMetadata in instruction.GetAllMetadataOtherThanDebugLoc())
-				{
-					metadataToVisit.Enqueue(instructionMetadata);
-				}
-			}
 		}
 		while (metadataToVisit.TryDequeue(out LLVMMetadataRef metadata))
 		{
