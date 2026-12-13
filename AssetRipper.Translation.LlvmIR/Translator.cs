@@ -408,11 +408,15 @@ public static unsafe class Translator
 	{
 		public CustomModuleDefinition(string name) : base(name, KnownCorLibs.SystemRuntime_v10_0_0_0)
 		{
-			if (Assembly is null)
+			AssemblyDefinition? assembly = Assembly;
+			if (assembly is null)
 			{
-				AssemblyDefinition assembly = new(Name, new Version(1, 0, 0, 0));
+				assembly = new(Name, new Version(1, 0, 0, 0));
 				assembly.Modules.Add(this);
 			}
+
+			RuntimeContext context = new(DotNetRuntimeInfo.NetCoreApp(10, 0));
+			context.AddAssembly(assembly);
 		}
 
 		protected override ReferenceImporter GetDefaultImporter()

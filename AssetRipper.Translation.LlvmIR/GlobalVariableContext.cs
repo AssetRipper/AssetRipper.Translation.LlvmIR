@@ -72,7 +72,7 @@ internal sealed class GlobalVariableContext : IHasName, IVariable
 			DataGetMethod = new MethodDefinition("get_Value", MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig | MethodAttributes.SpecialName, MethodSignature.CreateStatic(underlyingType));
 			DeclaringType.Methods.Add(DataGetMethod);
 
-			DataSetMethod = new MethodDefinition("set_Value", MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig | MethodAttributes.SpecialName, MethodSignature.CreateStatic(Module.Definition.CorLibTypeFactory.Void, underlyingType));
+			DataSetMethod = new MethodDefinition("set_Value", MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig | MethodAttributes.SpecialName, MethodSignature.CreateStatic(Module.Definition.CorLibTypeFactory.Void, [underlyingType]));
 			DataSetMethod.Parameters[0].GetOrCreateDefinition().Name = "value";
 			DeclaringType.Methods.Add(DataSetMethod);
 
@@ -119,7 +119,7 @@ internal sealed class GlobalVariableContext : IHasName, IVariable
 			instructions.Add(CilOpCodes.Ret);
 		}
 
-		MethodDefinition setMethod = new("set_" + Name, MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig | MethodAttributes.SpecialName, MethodSignature.CreateStatic(Module.Definition.CorLibTypeFactory.Void, underlyingType));
+		MethodDefinition setMethod = new("set_" + Name, MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig | MethodAttributes.SpecialName, MethodSignature.CreateStatic(Module.Definition.CorLibTypeFactory.Void, [underlyingType]));
 		setMethod.Parameters[0].GetOrCreateDefinition().Name = "value";
 		Module.GlobalMembersType.Methods.Add(setMethod);
 

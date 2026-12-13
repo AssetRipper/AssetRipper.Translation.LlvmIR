@@ -79,7 +79,7 @@ public static class NumericalComparison
 
 		static Instruction Call(string methodName, TypeSignature type, ModuleContext module)
 		{
-			return new CallInstruction(module.NumericHelperType.Methods.First(m => m.Name == methodName).MakeGenericInstanceMethod(type));
+			return new CallInstruction(module.NumericHelperType.Methods.First(m => m.Name == methodName).MakeGenericInstanceMethod([type]));
 		}
 	}
 

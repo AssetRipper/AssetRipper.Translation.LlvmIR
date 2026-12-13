@@ -24,7 +24,7 @@ internal static class BinaryMathInstruction
 		}
 		else if (resultTypeSignature is TypeDefOrRefSignature)
 		{
-			TypeDefinition type = resultTypeSignature.Resolve() ?? throw new NullReferenceException(nameof(type));
+			TypeDefinition type = resultTypeSignature.Resolve(Module.Definition.RuntimeContext);
 			string methodName = GetName(opcode, noSignedWrap, noUnsignedWrap);
 			if (Module.InlineArrayTypes.TryGetValue(type, out InlineArrayContext? arrayType))
 			{
@@ -46,7 +46,7 @@ internal static class BinaryMathInstruction
 					typeParameter = elementType;
 				}
 
-				IMethodDescriptor methodDescriptor = method.MakeGenericInstanceMethod(resultTypeSignature, typeParameter);
+				IMethodDescriptor methodDescriptor = method.MakeGenericInstanceMethod([resultTypeSignature, typeParameter]);
 
 				return new CallInstruction(methodDescriptor);
 			}
@@ -68,7 +68,7 @@ internal static class BinaryMathInstruction
 					typeParameter = resultTypeSignature;
 				}
 
-				IMethodDescriptor methodDescriptor = method.MakeGenericInstanceMethod(typeParameter);
+				IMethodDescriptor methodDescriptor = method.MakeGenericInstanceMethod([typeParameter]);
 
 				return new CallInstruction(methodDescriptor);
 			}

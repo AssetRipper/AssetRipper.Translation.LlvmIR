@@ -11,7 +11,7 @@ internal sealed class VariadicParameterContext : BaseParameterContext
 		Debug.Assert(function.IsVariadic);
 		TypeSignature = function.Module.Definition.DefaultImporter
 			.ImportType(typeof(ReadOnlySpan<>))
-			.MakeGenericInstanceType(function.Module.Definition.CorLibTypeFactory.IntPtr);
+			.MakeGenericInstanceType(true, [function.Module.Definition.CorLibTypeFactory.IntPtr]);
 	}
 
 	public override string MangledName => "";

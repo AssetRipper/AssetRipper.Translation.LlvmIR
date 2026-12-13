@@ -126,8 +126,7 @@ internal static class AsmResolverExtensions
 			return false;
 		}
 
-		TypeDefinition? typeDefinition = typeDefOrRefSignature.Resolve();
-		if (typeDefinition is null)
+		if (!typeDefOrRefSignature.TryResolve(type.ContextModule?.RuntimeContext, out TypeDefinition? typeDefinition))
 		{
 			return false;
 		}
@@ -135,7 +134,7 @@ internal static class AsmResolverExtensions
 		// Look for INumberBase<T> interface
 		foreach (InterfaceImplementation interfaceImplementation in typeDefinition.Interfaces)
 		{
-			if (interfaceImplementation.Interface?.ToTypeSignature() is not GenericInstanceTypeSignature { TypeArguments.Count: 1 } genericInstanceTypeSignature)
+			if (interfaceImplementation.Interface?.ToTypeSignature(typeDefinition.DeclaringModule?.RuntimeContext) is not GenericInstanceTypeSignature { TypeArguments.Count: 1 } genericInstanceTypeSignature)
 			{
 				continue;
 			}

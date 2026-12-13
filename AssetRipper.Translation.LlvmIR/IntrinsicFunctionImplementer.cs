@@ -96,20 +96,20 @@ internal static partial class IntrinsicFunctionImplementer
 		}
 
 		TypeSignature returnTypeSignature = context.Definition.Signature!.ReturnType;
-		TypeDefinition returnTypeDefinition = returnTypeSignature.Resolve() ?? throw new NullReferenceException(nameof(returnTypeDefinition));
+		TypeDefinition returnTypeDefinition = returnTypeSignature.Resolve(context.Module.Definition.RuntimeContext);
 
 		MethodSpecification? implementation;
 		if (context.Module.InlineArrayTypes.TryGetValue(returnTypeDefinition, out InlineArrayContext? arrayType))
 		{
 			implementation = context.Module.InlineArrayNumericHelperType.Methods
 				.FirstOrDefault(m => StringComparer.OrdinalIgnoreCase.Equals(m.Name, operationName) && m.IsPublic)
-				?.MakeGenericInstanceMethod(returnTypeSignature, arrayType.UltimateElementType);
+				?.MakeGenericInstanceMethod([returnTypeSignature, arrayType.UltimateElementType]);
 		}
 		else
 		{
 			implementation = context.Module.NumericHelperType.Methods
 				.FirstOrDefault(m => StringComparer.OrdinalIgnoreCase.Equals(m.Name, operationName) && m.IsPublic)
-				?.MakeGenericInstanceMethod(returnTypeSignature);
+				?.MakeGenericInstanceMethod([returnTypeSignature]);
 		}
 		if (implementation is null)
 		{

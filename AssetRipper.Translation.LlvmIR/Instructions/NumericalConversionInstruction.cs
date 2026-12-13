@@ -225,7 +225,9 @@ internal sealed record class NumericalConversionInstruction : Instruction
 
 	private static TypeDefinition ResolveTypeSignature(TypeSignature typeSignature)
 	{
-		return typeSignature.Resolve() ?? throw new NotSupportedException($"Cannot resolve type: {typeSignature}");
+		return typeSignature.TryResolve(typeSignature.ContextModule?.RuntimeContext, out TypeDefinition? type)
+			? type
+			: throw new NotSupportedException($"Cannot resolve type: {typeSignature}");
 	}
 
 	private static MethodDefinition GetConversionMethod(TypeDefinition typeDefinition, TypeSignature sourceTypeSignature, TypeSignature resultTypeSignature, bool @checked = false)

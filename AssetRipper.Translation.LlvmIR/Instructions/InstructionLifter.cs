@@ -283,7 +283,7 @@ internal unsafe readonly struct InstructionLifter
 						{
 							IMethodDescriptor helperMethod = module.InstructionHelperType.Methods
 								.Single(m => m.Name == nameof(InstructionHelper.Select) && m.GenericParameters.Count is 1)
-								.MakeGenericInstanceMethod(valueTypeSignature);
+								.MakeGenericInstanceMethod([valueTypeSignature]);
 
 							Call(basicBlock, helperMethod);
 						}
@@ -357,7 +357,7 @@ internal unsafe readonly struct InstructionLifter
 
 					IMethodDescriptor method = module.InstructionHelperType.Methods
 						.First(m => m.Name == nameof(InstructionHelper.BitCast))
-						.MakeGenericInstanceMethod(sourceType, resultType);
+						.MakeGenericInstanceMethod([sourceType, resultType]);
 
 					LoadValue(basicBlock, operands[0]);
 					Call(basicBlock, method);
@@ -805,7 +805,7 @@ internal unsafe readonly struct InstructionLifter
 
 					IMethodDescriptor method = module.InstructionHelperType.Methods
 						.First(m => m.Name == nameof(InstructionHelper.ExtractElement))
-						.MakeGenericInstanceMethod(arrayType, elementType);
+						.MakeGenericInstanceMethod([arrayType, elementType]);
 					Call(basicBlock, method);
 
 					StoreResult(basicBlock, instruction);
@@ -837,7 +837,7 @@ internal unsafe readonly struct InstructionLifter
 
 					IMethodDescriptor method = module.InstructionHelperType.Methods
 						.First(m => m.Name == nameof(InstructionHelper.InsertElement))
-						.MakeGenericInstanceMethod(arrayType, elementType);
+						.MakeGenericInstanceMethod([arrayType, elementType]);
 					Call(basicBlock, method);
 
 					StoreResult(basicBlock, instruction);
@@ -865,7 +865,7 @@ internal unsafe readonly struct InstructionLifter
 					LoadValue(basicBlock, maskOperand);
 					IMethodDescriptor method = module.InstructionHelperType.Methods
 						.First(m => m.Name == nameof(InstructionHelper.ShuffleVector))
-						.MakeGenericInstanceMethod(vectorArrayType, vectorElementType);
+						.MakeGenericInstanceMethod([vectorArrayType, vectorElementType]);
 					Call(basicBlock, method);
 					StoreResult(basicBlock, instruction);
 				}
@@ -1056,13 +1056,13 @@ internal unsafe readonly struct InstructionLifter
 
 		TypeSignature intPtrSpan = module.Definition.DefaultImporter
 			.ImportType(typeof(Span<>))
-			.MakeGenericInstanceType(intPtr);
+			.MakeGenericInstanceType(true, [intPtr]);
 
 		TypeSignature intPtrReadOnlySpan = module.Definition.DefaultImporter
 			.ImportType(typeof(ReadOnlySpan<>))
-			.MakeGenericInstanceType(intPtr);
+			.MakeGenericInstanceType(true, [intPtr]);
 
-		MethodSignature getItemSignature = MethodSignature.CreateInstance(new GenericParameterSignature(GenericParameterType.Type, 0).MakeByReferenceType(), module.Definition.CorLibTypeFactory.Int32);
+		MethodSignature getItemSignature = MethodSignature.CreateInstance(new GenericParameterSignature(GenericParameterType.Type, 0).MakeByReferenceType(), [module.Definition.CorLibTypeFactory.Int32]);
 
 		IMethodDescriptor intPtrSpanGetItem = new MemberReference(intPtrSpan.ToTypeDefOrRef(), "get_Item", getItemSignature);
 
@@ -1085,7 +1085,7 @@ internal unsafe readonly struct InstructionLifter
 
 		LocalVariable intPtrSpanLocal = new LocalVariable(intPtrSpan);
 		basicBlock.Add(new AddressOfInstruction(intPtrBufferLocal));
-		Call(basicBlock, inlineArrayAsSpan.MakeGenericInstanceMethod(intPtrBuffer.ToTypeSignature(), intPtr));
+		Call(basicBlock, inlineArrayAsSpan.MakeGenericInstanceMethod([intPtrBuffer.ToTypeSignature(), intPtr]));
 		basicBlock.Add(new StoreVariableInstruction(intPtrSpanLocal));
 
 		for (int i = 0; i < variadicLocals.Length; i++)
@@ -1099,7 +1099,7 @@ internal unsafe readonly struct InstructionLifter
 
 		LocalVariable intPtrReadOnlySpanLocal = new LocalVariable(intPtrReadOnlySpan);
 		basicBlock.Add(new LoadVariableInstruction(intPtrSpanLocal));
-		basicBlock.Add(new CallInstruction(spanToReadOnly.MakeGenericInstanceMethod(intPtr)));
+		basicBlock.Add(new CallInstruction(spanToReadOnly.MakeGenericInstanceMethod([intPtr])));
 		basicBlock.Add(new StoreVariableInstruction(intPtrReadOnlySpanLocal));
 
 		return intPtrReadOnlySpanLocal;
@@ -1280,7 +1280,7 @@ internal unsafe readonly struct InstructionLifter
 					else if (operandType is { IntWidth: 2 * sizeof(long) * BitsPerByte })
 					{
 						LoadVariable(basicBlock, new ConstantI8(integer, module.Definition));
-						MethodDefinition conversionMethod = typeSignature.Resolve()!.Methods.First(m =>
+						MethodDefinition conversionMethod = typeSignature.Resolve(module.Definition.RuntimeContext).Methods.First(m =>
 						{
 							return m.Name == "op_Implicit" && m.Parameters.Count == 1 && m.Parameters[0].ParameterType is CorLibTypeSignature { ElementType: ElementType.I8 };
 						});
@@ -1368,14 +1368,14 @@ internal unsafe readonly struct InstructionLifter
 
 					Debug.Assert(elementType is not PointerTypeSignature, "Pointers cannot be used as generic type arguments");
 
-					GenericInstanceTypeSignature builderType = module.InjectedTypes[typeof(InlineArrayBuilder<,>)].MakeGenericInstanceType(underlyingType, elementType);
+					GenericInstanceTypeSignature builderType = module.InjectedTypes[typeof(InlineArrayBuilder<,>)].MakeGenericInstanceType(true, [underlyingType, elementType]);
 
-					MethodSignature addSignature = MethodSignature.CreateInstance(module.Definition.CorLibTypeFactory.Void, new GenericParameterSignature(GenericParameterType.Type, 1));
+					MethodSignature addSignature = MethodSignature.CreateInstance(module.Definition.CorLibTypeFactory.Void, [new GenericParameterSignature(GenericParameterType.Type, 1)]);
 					IMethodDescriptor add = new MemberReference(builderType.ToTypeDefOrRef(), nameof(InlineArrayBuilder<,>.Add), addSignature);
 
 					MethodSignature conversionSignature = MethodSignature.CreateStatic(
 						new GenericParameterSignature(GenericParameterType.Type, 0),
-						module.InjectedTypes[typeof(InlineArrayBuilder<,>)].MakeGenericInstanceType(new GenericParameterSignature(GenericParameterType.Type, 0), new GenericParameterSignature(GenericParameterType.Type, 1)));
+						[module.InjectedTypes[typeof(InlineArrayBuilder<,>)].MakeGenericInstanceType(true, [new GenericParameterSignature(GenericParameterType.Type, 0), new GenericParameterSignature(GenericParameterType.Type, 1)])]);
 					IMethodDescriptor conversion = new MemberReference(builderType.ToTypeDefOrRef(), "op_Implicit", conversionSignature);
 
 					LocalVariable builderLocal = new(builderType);
@@ -1416,7 +1416,7 @@ internal unsafe readonly struct InstructionLifter
 
 						IMethodDefOrRef read = (IMethodDefOrRef)module.Definition.DefaultImporter
 							.ImportMethod(typeof(MemoryMarshal).GetMethod(nameof(MemoryMarshal.Read))!);
-						IMethodDescriptor readInstance = read.MakeGenericInstanceMethod(typeSignature);
+						IMethodDescriptor readInstance = read.MakeGenericInstanceMethod([typeSignature]);
 
 						Call(basicBlock, readInstance);
 
@@ -1531,7 +1531,7 @@ internal unsafe readonly struct InstructionLifter
 			MemberReference conversionToCharacterReadOnlySpan = new(
 				module.Definition.CorLibTypeFactory.String.ToTypeDefOrRef(),
 				"op_Implicit",
-				MethodSignature.CreateStatic(module.Definition.DefaultImporter.ImportTypeSignature(typeof(ReadOnlySpan<char>)), module.Definition.CorLibTypeFactory.String));
+				MethodSignature.CreateStatic(module.Definition.DefaultImporter.ImportTypeSignature(typeof(ReadOnlySpan<char>)), [module.Definition.CorLibTypeFactory.String]));
 
 			LoadVariable(basicBlock, new ConstantString(@string, module.Definition));
 			Call(basicBlock, conversionToCharacterReadOnlySpan);
@@ -1553,7 +1553,7 @@ internal unsafe readonly struct InstructionLifter
 		{
 			IMethodDefOrRef createSpan = (IMethodDefOrRef)module.Definition.DefaultImporter
 				.ImportMethod(typeof(RuntimeHelpers).GetMethod(nameof(RuntimeHelpers.CreateSpan))!);
-			IMethodDescriptor createSpanInstance = createSpan.MakeGenericInstanceMethod(elementType);
+			IMethodDescriptor createSpanInstance = createSpan.MakeGenericInstanceMethod([elementType]);
 
 			FieldDefinition field = module.AddStoredDataField(data);
 
@@ -1573,7 +1573,7 @@ internal unsafe readonly struct InstructionLifter
 
 			IMethodDescriptor castMethod = module.SpanHelperType.Methods
 				.Single(m => m.Name == nameof(SpanHelper.Cast))
-				.MakeGenericInstanceMethod(module.Definition.CorLibTypeFactory.Byte, elementType);
+				.MakeGenericInstanceMethod([module.Definition.CorLibTypeFactory.Byte, elementType]);
 
 			Call(basicBlock, castMethod);
 		}
@@ -1582,7 +1582,7 @@ internal unsafe readonly struct InstructionLifter
 
 		IMethodDescriptor createInlineArray = module.InlineArrayHelperType.Methods
 			.Single(m => m.Name == nameof(InlineArrayHelper.Create))
-			.MakeGenericInstanceMethod(arrayType, elementType);
+			.MakeGenericInstanceMethod([arrayType, elementType]);
 
 		Call(basicBlock, createInlineArray);
 	}
