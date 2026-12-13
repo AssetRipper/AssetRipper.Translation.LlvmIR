@@ -65,7 +65,6 @@ identifier
     | Int
     | Int64
     | Long
-    | Operator
     | Short
     | Signed
     | Static

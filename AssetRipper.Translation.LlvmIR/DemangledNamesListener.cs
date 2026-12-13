@@ -8,7 +8,7 @@
 // </auto-generated>
 //------------------------------------------------------------------------------
 
-// Generated from e:/repos/AssetRipper.Translation.LlvmIR/AssetRipper.Translation.LlvmIR/DemangledNames.g4 by ANTLR 4.13.1
+// Generated from ./DemangledNames.g4 by ANTLR 4.13.1
 
 // Unreachable code detected
 #pragma warning disable 0162
